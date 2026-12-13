@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Pemilihan PC IAI Grobogan</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;
+  font-family:Arial,sans-serif;
+  background:#eef7f1;color:#173b2b
+}
+.container{max-width:1000px;margin:25px auto}
+.card{
+  background:white;padding:25px;border-radius:16px;
+  box-shadow:0 8px 30px #00000012;margin-bottom:18px
+}
+h1{font-size:23px;margin:0 0 8px}
+h2{font-size:18px;margin-top:0}
+.muted{color:#718078;font-size:13px;line-height:1.5}
+label{display:block;font-weight:bold;margin:14px 0 7px}
+input{
+  width:100%;padding:13px;border:1px solid #ccdcd1;
+  border-radius:9px;font-size:15px
+}
+button{
+  border:0;border-radius:9px;padding:13px 18px;
+  background:#087f3e;color:white;font-weight:bold;
+  cursor:pointer
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#64756b}
+.danger{background:#b42318}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.message{
+  padding:12px;border-radius:9px;margin-top:14px;
+  font-size:14px;line-height:1.5;display:none
+}
+.error{display:block;background:#fff0f0;color:#a11}
+.success{display:block;background:#eaf8ef;color:#087f3e}
+.info{display:block;background:#eef5ff;color:#24518a}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #e5ece7;text-align:left}
+th{background:#f2f8f4}
+.table-wrap{overflow-x:auto;margin-top:12px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px}
+.stat{background:#f2f8f4;padding:13px;border-radius:10px;min-width:120px}
+.stat strong{display:block;font-size:23px}
+#adminEmail{font-weight:bold;color:#087f3e}
+@media(max-width:600px){
+  body{padding:10px}
+  .card{padding:17px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="card">
+    <h1>ADMINISTRATOR PEMILIHAN</h1>
+    <div class="muted">PC Ikatan Apoteker Indonesia Kabupaten Grobogan</div>
+  </div>
+
+  <!-- LOGIN ADMIN -->
+  <section id="loginSection" class="card">
+    <h2>Login Administrator</h2>
+
+    <label for="email">Email Admin</label>
+    <input id="email" type="email"
+      autocomplete="username"
+      placeholder="Email administrator">
+
+    <label for="password">Password</label>
+    <input id="password" type="password"
+      autocomplete="current-password"
+      placeholder="Password administrator">
+
+    <div class="actions">
+      <button id="loginButton">MASUK ADMIN</button>
+    </div>
+
+    <div id="loginMessage" class="message"></div>
+  </section>
+
+  <!-- DASHBOARD ADMIN -->
+  <section id="adminSection" class="hidden">
+
+    <div class="card">
+      <h2>Dashboard Admin</h2>
+      Login sebagai: <span id="adminEmail"></span>
+
+      <div class="actions">
+        <button class="secondary" id="logoutButton">
+          KELUAR
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Upload Data Peserta</h2>
+
+      <p class="muted">
+        Pilih file Excel atau CSV dengan tiga kolom:
+        ID_PEMILIH, NAMA, dan PIN.
+        Maksimal 500 peserta dalam satu kali impor.
+      </p>
+
+      <label for="fileInput">File Data Peserta</label>
+      <input
+        id="fileInput"
+        type="file"
+        accept=".xlsx,.xls,.csv"
+      >
+
+      <div class="actions">
+        <button id="previewButton">
+          BACA DAN PERIKSA FILE
+        </button>
+      </div>
+
+      <div id="fileMessage" class="message"></div>
+    </div>
+
+    <div id="previewSection" class="card hidden">
+      <h2>Pratinjau Data Peserta</h2>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="totalCount">0</strong>
+          <span>Total baris</span>
+        </div>
+        <div class="stat">
+          <strong id="validCount">0</strong>
+          <span>Data valid</span>
+        </div>
+        <div class="stat">
+          <strong id="invalidCount">0</strong>
+          <span>Data bermasalah</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Pemilih</th>
+              <th>Nama</th>
+              <th>PIN</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+
+      <p class="muted" id="previewNote"></p>
+
+      <div class="actions">
+        <button id="importButton" disabled>
+          IMPOR PESERTA KE DATABASE
+        </button>
+        <button class="secondary" id="cancelButton">
+          BATALKAN
+        </button>
+      </div>
+
+      <div id="importMessage" class="message"></div>
+    </div>
+
+    <div id="resultSection" class="card hidden">
+      <h2>Hasil Impor</h2>
+      <div class="stats">
+        <div class="stat">
+          <strong id="resultTotal">0</strong>
+          <span>Dikirim</span>
+        </div>
+        <div class="stat">
+          <strong id="resultSuccess">0</strong>
+          <span>Berhasil</span>
+        </div>
+        <div class="stat">
+          <strong id="resultDuplicate">0</strong>
+          <span>Duplikat</span>
+        </div>
+      </div>
+      <div id="resultMessage" class="message"></div>
+    </div>
+
+  </section>
+</div>
+
+<script>
+/* =========================================
+   KONFIGURASI SUPABASE
+   ========================================= */
+
+const SUPABASE_URL =
+  "https://benuawmjmfojioheeil.supabase.co";
+
+const SUPABASE_ANON_KEY =
+  "sb_publishable_IA5IlDh-63orGo4Ws2xDJg_IavfKKUW";
+
+const supabaseClient =
+  window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+const EDGE_FUNCTION_URL =
+  SUPABASE_URL + "/functions/v1/rapid-processor";
+
+let currentSession = null;
+let validParticipants = [];
+
+/* =========================================
+   ELEMENT
+   ========================================= */
+
+const $ = id => document.getElementById(id);
+
+function showMessage(id, message, type="info") {
+  const el = $(id);
+  el.textContent = message;
+  el.className = "message " + type;
+}
+
+function clearMessage(id) {
+  $(id).textContent = "";
+  $(id).className = "message";
+}
+
+/* =========================================
+   LOGIN ADMIN
+   ========================================= */
+
+$("loginButton").addEventListener("click", loginAdmin);
+
+async function loginAdmin() {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if (!email || !password) {
+    showMessage(
+      "loginMessage",
+      "Email dan password wajib diisi.",
+      "error"
+    );
+    return;
+  }
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "MEMERIKSA...";
+
+  try {
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) throw error;
+
+    currentSession = data.session;
+
+    if (
+      data.user?.app_metadata?.role !== "admin"
+    ) {
+      await supabaseClient.auth.signOut();
+      currentSession = null;
+      throw new Error(
+        "Akun ini tidak memiliki hak administrator."
+      );
+    }
+
+    $("adminEmail").textContent = data.user.email;
+    $("loginSection").classList.add("hidden");
+    $("adminSection").classList.remove("hidden");
+
+  } catch (error) {
+    showMessage(
+      "loginMessage",
+      error.message || "Login admin gagal.",
+      "error"
+    );
+  } finally {
+    $("loginButton").disabled = false;
+    $("loginButton").textContent = "MASUK ADMIN";
+  }
+}
+
+/* =========================================
+   CEK SESI
+   ========================================= */
+
+async function restoreSession() {
+  const { data } =
+    await supabaseClient.auth.getSession();
+
+  const session = data.session;
+
+  if (!session) return;
+
+  if (session.user?.app_metadata?.role !== "admin") {
+    await supabaseClient.auth.signOut();
+    return;
+  }
+
+  currentSession = session;
+  $("adminEmail").textContent = session.user.email;
+  $("loginSection").classList.add("hidden");
+  $("adminSection").classList.remove("hidden");
+}
+
+restoreSession();
+
+/* =========================================
+   LOGOUT
+   ========================================= */
+
+$("logoutButton").addEventListener("click", async () => {
+  await supabaseClient.auth.signOut();
+  currentSession = null;
+  validParticipants = [];
+  location.reload();
+});
+
+/* =========================================
+   BACA FILE EXCEL / CSV
+   ========================================= */
+
+$("previewButton").addEventListener(
+  "click",
+  readParticipantFile
+);
+
+async function readParticipantFile() {
+  clearMessage("fileMessage");
+  $("previewSection").classList.add("hidden");
+  $("resultSection").classList.add("hidden");
+  validParticipants = [];
+
+  const file = $("fileInput").files[0];
+
+  if (!file) {
+    showMessage(
+      "fileMessage",
+      "Pilih file Excel atau CSV terlebih dahulu.",
+      "error"
+    );
+    return;
+  }
+
+  try {
+    const buffer = await file.arrayBuffer();
+
+    const workbook = XLSX.read(buffer, {
+      type: "array",
+      raw: false
+    });
+
+    const sheet =
+      workbook.Sheets[workbook.SheetNames[0]];
+
+    const rows = XLSX.utils.sheet_to_json(
+      sheet,
+      {
+        header: 1,
+        defval: "",
+        raw: false
+      }
+    );
+
+    if (rows.length < 2) {
+      throw new Error(
+        "File belum berisi data peserta."
+      );
+    }
+
+    const normalizeHeader = value =>
+      String(value || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+
+    const headers =
+      rows[0].map(normalizeHeader);
+
+    const idIndex = headers.findIndex(
+      x => ["idpemilih", "id"].includes(x)
+    );
+
+    const nameIndex = headers.findIndex(
+      x => ["nama", "namapeserta"].includes(x)
+    );
+
+    const pinIndex = headers.findIndex(
+      x => ["pin", "kodepin"].includes(x)
+    );
+
+    if (
+      idIndex < 0 ||
+      nameIndex < 0 ||
+      pinIndex < 0
+    ) {
+      throw new Error(
+        "Kolom wajib tidak ditemukan. Gunakan ID_PEMILIH, NAMA, PIN."
+      );
+    }
+
+    const sourceRows = rows.slice(1)
+      .filter(row =>
+        row.some(cell =>
+          String(cell || "").trim() !== ""
+        )
+      );
+
+    if (
+      sourceRows.length < 1 ||
+      sourceRows.length > 500
+    ) {
+      throw new Error(
+        "Jumlah peserta harus antara 1 sampai 500."
+      );
+    }
+
+    const seen = new Set();
+    const preview = [];
+    const errors = [];
+
+    sourceRows.forEach((row, index) => {
+      const id = String(row[idIndex] || "")
+        .trim()
+        .toUpperCase();
+
+      const nama = String(row[nameIndex] || "")
+        .trim();
+
+      const pin = String(row[pinIndex] || "")
+        .trim();
+
+      let problem = "";
+
+      if (!/^[A-Z0-9_-]{3,30}$/.test(id)) {
+        problem = "ID tidak valid";
+      } else if (nama.length < 2 || nama.length > 150) {
+        problem = "Nama tidak valid";
+      } else if (!/^[0-9]{6}$/.test(pin)) {
+        problem = "PIN harus 6 angka";
+      } else if (seen.has(id)) {
+        problem = "ID ganda dalam file";
+      }
+
+      if (id) seen.add(id);
+
+      preview.push({
+        id_pemilih: id,
+        nama,
+        pin,
+        problem,
+        rowNumber: index + 2
+      });
+
+      if (problem) {
+        errors.push(
+          "Baris " + (index + 2) + ": " + problem
+        );
+      }
+    });
+
+    validParticipants = preview
+      .filter(item => !item.problem)
+      .map(item => ({
+        id_pemilih: item.id_pemilih,
+        nama: item.nama,
+        pin: item.pin
+      }));
+
+    $("totalCount").textContent = preview.length;
+    $("validCount").textContent = validParticipants.length;
+    $("invalidCount").textContent = errors.length;
+
+    $("previewBody").innerHTML = preview
+      .slice(0, 20)
+      .map(item => `
+        <tr>
+          <td>${escapeHtml(item.id_pemilih)}</td>
+          <td>${escapeHtml(item.nama)}</td>
+          <td>${escapeHtml(item.pin)}</td>
+          <td>${item.problem ? "❌ " + escapeHtml(item.problem) : "✅ Valid"}</td>
+        </tr>
+      `).join("");
+
+    $("previewNote").textContent =
+      preview.length > 20
+        ? "Menampilkan 20 dari " + preview.length + " baris."
+        : "Seluruh data ditampilkan.";
+
+    $("importButton").disabled =
+      errors.length > 0 || validParticipants.length === 0;
+
+    $("previewSection").classList.remove("hidden");
+
+    if (errors.length) {
+      showMessage(
+        "fileMessage",
+        errors.slice(0, 8).join(" | "),
+        "error"
+      );
+    } else {
+      showMessage(
+        "fileMessage",
+        "File valid. Periksa pratinjau sebelum mengimpor.",
+        "success"
+      );
+    }
+
+  } catch (error) {
+    showMessage(
+      "fileMessage",
+      error.message || "File gagal dibaca.",
+      "error"
+    );
+  }
+}
+
+/* =========================================
+   AMANKAN TEKS PRATINJAU
+   ========================================= */
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+/* =========================================
+   IMPOR KE EDGE FUNCTION
+   ========================================= */
+
+$("importButton").addEventListener(
+  "click",
+  importParticipants
+);
+
+async function importParticipants() {
+  if (!currentSession) {
+    showMessage(
+      "importMessage",
+      "Sesi admin berakhir. Silakan login kembali.",
+      "error"
+    );
+    return;
+  }
+
+  if (!validParticipants.length) return;
+
+  const confirmed = confirm(
+    "Impor " + validParticipants.length +
+    " peserta ke database sekarang?"
+  );
+
+  if (!confirmed) return;
+
+  $("importButton").disabled = true;
+  $("importButton").textContent = "MENGIMPOR...";
+
+  try {
+    const response = await fetch(
+      EDGE_FUNCTION_URL,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization":
+            "Bearer " + currentSession.access_token
+        },
+        body: JSON.stringify({
+          action: "importPemilih",
+          peserta: validParticipants
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result.success !== true) {
+      throw new Error(
+        result.message || "Impor peserta gagal."
+      );
+    }
+
+    $("resultTotal").textContent =
+      result.total_dikirim ?? validParticipants.length;
+
+    $("resultSuccess").textContent =
+      result.berhasil ?? 0;
+
+    $("resultDuplicate").textContent =
+      result.duplikat ?? 0;
+
+    $("resultSection").classList.remove("hidden");
+
+    showMessage(
+      "resultMessage",
+      result.message || "Impor selesai.",
+      "success"
+    );
+
+    showMessage(
+      "importMessage",
+      "Proses impor berhasil diproses.",
+      "success"
+    );
+
+    $("fileInput").value = "";
+    validParticipants = [];
+
+  } catch (error) {
+    showMessage(
+      "importMessage",
+      error.message || "Terjadi kesalahan saat impor.",
+      "error"
+    );
+  } finally {
+    $("importButton").disabled = false;
+    $("importButton").textContent =
+      "IMPOR PESERTA KE DATABASE";
+  }
+}
+
+/* =========================================
+   BATALKAN PRATINJAU
+   ========================================= */
+
+$("cancelButton").addEventListener("click", () => {
+  validParticipants = [];
+  $("fileInput").value = "";
+  $("previewSection").classList.add("hidden");
+  clearMessage("fileMessage");
+});
+</script>
+</body>
+</html>
