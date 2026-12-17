@@ -2416,7 +2416,109 @@ async function validateSession() {
 
 }
 
+/* =====================================================
+   PEMANTAU SESI OTOMATIS
+   Memeriksa apakah sesi dicabut oleh administrator
+   ===================================================== */
 
+let sessionMonitorTimer = null;
+let sessionCheckInProgress = false;
+
+function stopSessionMonitor() {
+
+  if (sessionMonitorTimer) {
+    clearInterval(sessionMonitorTimer);
+    sessionMonitorTimer = null;
+  }
+
+  document.removeEventListener(
+    'visibilitychange',
+    handleSessionVisibility
+  );
+
+}
+
+async function checkRevokedSession() {
+
+  const token = sessionStorage.getItem('vote_token');
+
+  if (!token || sessionCheckInProgress) {
+    return;
+  }
+
+  sessionCheckInProgress = true;
+
+  try {
+
+    const result = await apiRequest({
+      action: 'validateToken',
+      token: token
+    });
+
+    // Hanya keluarkan peserta jika server
+    // secara eksplisit menyatakan token tidak valid.
+    if (
+      result &&
+      result.success === true &&
+      result.valid === false
+    ) {
+
+      stopSessionMonitor();
+
+      sessionStorage.removeItem('vote_token');
+      sessionStorage.removeItem('vote_id_pemilih');
+      sessionStorage.removeItem('vote_nama');
+
+      showLoginPage();
+
+      showLoginMessage(
+        'Sesi Anda telah diakhiri oleh administrator. Silakan login kembali menggunakan PIN terbaru.'
+      );
+
+    }
+
+  } catch (error) {
+
+    // Gangguan jaringan sementara tidak langsung
+    // mengeluarkan peserta.
+    console.warn(
+      'Pemeriksaan sesi tertunda:',
+      error
+    );
+
+  } finally {
+
+    sessionCheckInProgress = false;
+
+  }
+
+}
+
+function handleSessionVisibility() {
+
+  if (document.visibilityState === 'visible') {
+    checkRevokedSession();
+  }
+
+}
+
+function startSessionMonitor() {
+
+  stopSessionMonitor();
+
+  // Periksa setiap 15 detik
+  sessionMonitorTimer = setInterval(
+    checkRevokedSession,
+    15000
+  );
+
+  // Periksa juga ketika peserta kembali membuka tab
+  document.addEventListener(
+    'visibilitychange',
+    handleSessionVisibility
+  );
+
+}
 
 /* =====================================================
    LOAD CANDIDATES
@@ -3034,6 +3136,8 @@ confirmModalButton.addEventListener(
 
       }
 
+      stopSessionMonitor();
+
 
       /*
        * TOKEN SEGERA DIHAPUS
@@ -3152,6 +3256,8 @@ function showVotePage() {
   votePage.style.display =
     'block';
 
+  // Aktifkan pemantauan sesi peserta
+startSessionMonitor();
 
   window.scrollTo({
     top: 0,
@@ -3205,7 +3311,7 @@ function escapeHtml(
    ===================================================== */
 
 function showLoginPage() {
-
+stopSessionMonitor();
   bootScreen.style.display =
     'none';
 
