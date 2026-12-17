@@ -1303,6 +1303,168 @@
 
     }
 
+  
+/* =====================================================
+   TEMA BARU PEMILIHAN KETUA PC IAI GROBOGAN
+   MERAH - PUTIH - ABU-ABU
+   ===================================================== */
+
+:root {
+  --brand-red: #8e1b2d;
+  --brand-dark: #641322;
+  --brand-light: #f8e9ec;
+  --brand-gray: #c5c9ce;
+  --brand-gray-light: #f1f2f4;
+}
+
+/* LATAR BELAKANG UTAMA */
+body {
+  position: relative;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(100, 19, 34, .82) 0%,
+      rgba(142, 27, 45, .78) 38%,
+      rgba(241, 242, 244, .82) 100%
+    ),
+    url("https://i.ibb.co/KcCcJXXx/Latar-Grafis-Apoteker-IAI-Grobogan-1.png")
+    center center / cover fixed no-repeat;
+
+  color: #252a31;
+}
+
+/* BOOT SCREEN */
+#bootScreen {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(100, 19, 34, .90),
+      rgba(142, 27, 45, .84),
+      rgba(241, 242, 244, .90)
+    ) !important;
+
+  position: relative;
+  overflow: hidden;
+}
+
+/* AKSEN MERAH */
+.top-line {
+  background: var(--brand-red) !important;
+}
+
+.logo-placeholder,
+.toggle-pin,
+.loading,
+.header-title,
+.candidate-section-title,
+.confirmation-title,
+.success-title {
+  color: var(--brand-dark) !important;
+}
+
+/* TOMBOL UTAMA */
+.primary-button,
+.candidate-number,
+.candidate-card.selected .select-button,
+.confirm-button,
+.modal-confirm {
+  background: var(--brand-red) !important;
+}
+
+.primary-button:hover {
+  background: var(--brand-dark) !important;
+}
+
+/* TOMBOL PILIH KANDIDAT */
+.select-button {
+  border-color: var(--brand-red) !important;
+  color: var(--brand-red) !important;
+}
+
+.candidate-card.selected {
+  border-color: var(--brand-red) !important;
+  box-shadow:
+    0 0 0 4px rgba(142, 27, 45, .12) !important;
+}
+
+.candidate-card.selected .select-button {
+  color: white !important;
+}
+
+/* AKSEN ABU-ABU */
+.candidate-photo {
+  background: var(--brand-gray-light) !important;
+}
+
+.photo-placeholder {
+  background:
+    linear-gradient(
+      135deg,
+      #f1f2f4,
+      #d9dce1
+    ) !important;
+
+  color: var(--brand-red) !important;
+}
+
+/* AREA INFORMASI */
+.voter-badge,
+.selected-info,
+.modal-icon,
+.success-icon {
+  background: var(--brand-light) !important;
+  color: var(--brand-dark) !important;
+}
+
+.instruction {
+  background: #f7f7f8 !important;
+  border-color: var(--brand-gray) !important;
+  color: #50565e !important;
+}
+
+/* SPINNER */
+.spinner {
+  border-color: #e0e2e5 !important;
+  border-top-color: var(--brand-red) !important;
+}
+
+/* STATUS SUKSES */
+.message.success {
+  background: var(--brand-light) !important;
+  color: var(--brand-dark) !important;
+  border-color: #e6c2ca !important;
+}
+
+/* MODAL */
+.modal-icon {
+  background: var(--brand-light) !important;
+  color: var(--brand-red) !important;
+}
+
+.modal-confirm {
+  background: var(--brand-red) !important;
+}
+
+/* HALAMAN BERHASIL */
+.success-icon {
+  background: var(--brand-light) !important;
+  color: var(--brand-red) !important;
+}
+
+/* INPUT */
+input:focus {
+  border-color: var(--brand-red) !important;
+  box-shadow:
+    0 0 0 3px rgba(142, 27, 45, .12) !important;
+}
+
+/* RESPONSIVE BACKGROUND */
+@media (max-width: 600px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
   </style>
 
 </head>
@@ -1792,8 +1954,16 @@
    KONFIGURASI API
    ===================================================== */
 
+
+const SUPABASE_URL =
+  "https://benuawmjmfoijioheeil.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_IA5IlDh-63orGo4Ws2xDJg_IavfKKUW";
+
 const API_URL =
-  'https://script.google.com/macros/s/AKfycbw8hsSy0CZ8OnxLW_KpwuHOIpTTcQh94ZD2CqXFOv3l3GlEjckszIm9LGkEVd-oTRlK/exec';
+  SUPABASE_URL + "/functions/v1/rapid-processor";
+
 
 
 
@@ -1971,71 +2141,56 @@ function setLoginLoading(
    API REQUEST
    ===================================================== */
 
-async function apiRequest(
-  payload
-) {
 
-  const response =
-    await fetch(
-      API_URL,
-      {
-        method: 'POST',
+async function apiRequest(payload) {
 
-        redirect: 'follow',
+  const response = await fetch(
+    API_URL,
+    {
+      method: "POST",
 
-        headers: {
-          'Content-Type':
-            'text/plain;charset=utf-8'
-        },
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY
+      },
 
-        body:
-          JSON.stringify(payload),
+      body: JSON.stringify(payload),
 
-        cache:
-          'no-store'
-      }
-    );
+      cache: "no-store"
+    }
+  );
 
-
-  if (!response.ok) {
-
-    throw new Error(
-      'Server HTTP ' +
-      response.status
-    );
-
-  }
-
-
-  const text =
-    await response.text();
-
+  const text = await response.text();
 
   if (!text) {
-
     throw new Error(
-      'Server mengembalikan response kosong'
+      "Server mengembalikan response kosong."
     );
-
   }
 
+  let result;
 
   try {
-
-    return JSON.parse(text);
-
+    result = JSON.parse(text);
   } catch (error) {
-
     console.error(
-      'Response server bukan JSON:',
+      "Response bukan JSON:",
       text
     );
 
     throw new Error(
-      'Response server tidak valid'
+      "Response server tidak valid."
     );
-
   }
+
+  if (!response.ok) {
+    throw new Error(
+      result.message ||
+      "Server HTTP " + response.status
+    );
+  }
+
+  return result;
 
 }
 
